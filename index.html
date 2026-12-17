@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Loft — a remix</title>
+<meta name="description" content="An interactive remix of the learning narrative “The Loft”: one lunch period, one tub of soldering supplies, and a friend who trusted the narrator to fail first.">
+<style>
+  /* ============ base ============ */
+  :root{
+    --bg:        #14110f;
+    --bg-soft:   #1c1815;
+    --panel:     #211c18;
+    --ink:       #efe8dd;
+    --ink-dim:   #b3a89a;
+    --amber:     #e8a33d;
+    --molten:    #ff9d3c;
+    --solder:    #c9ced4;
+    --line:      #3a332c;
+    --sans:      Arial, Helvetica, sans-serif;
+    --mono:      "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html{ scroll-behavior:smooth; }
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:1.125rem;
+    line-height:1.75;
+    overflow-x:hidden;
+  }
+  ::selection{ background:var(--amber); color:#1a1512; }
+
+  /* ============ solder-trail progress bar ============ */
+  #progress{
+    position:fixed; top:0; left:0; right:0; height:3px;
+    background:linear-gradient(90deg, var(--amber), var(--molten));
+    transform-origin:0 50%;
+    transform:scaleX(0);
+    z-index:50;
+    box-shadow:0 0 8px rgba(255,157,60,.55);
+  }
+
+  /* ============ layout ============ */
+  .wrap{ max-width:44rem; margin:0 auto; padding:0 1.5rem; }
+  section{ padding:6rem 0; }
+
+  /* ============ hero ============ */
+  .hero{
+    min-height:100svh;
+    display:flex; flex-direction:column; justify-content:center; align-items:center;
+    text-align:center; position:relative; padding:2rem 1.5rem;
+    background:
+      radial-gradient(ellipse 60% 45% at 50% 68%, rgba(255,157,60,.10), transparent 70%),
+      radial-gradient(ellipse 90% 70% at 50% 110%, rgba(232,163,61,.06), transparent 60%);
+  }
+  .hero .kicker{
+    font-family:var(--mono); font-size:.8rem; letter-spacing:.28em;
+    text-transform:uppercase; color:var(--amber); margin-bottom:1.6rem;
+  }
+  .hero h1{
+    font-size:clamp(3.2rem, 12vw, 7rem);
+    font-weight:400; letter-spacing:-.02em; line-height:1.05;
+  }
+  .hero .tag{
+    margin-top:1.8rem; max-width:30rem;
+    color:var(--ink-dim); font-size:1.15rem;
+  }
+  .hero .chips{
+    margin-top:2.6rem; display:flex; gap:.6rem; flex-wrap:wrap; justify-content:center;
+    font-family:var(--mono); font-size:.72rem; letter-spacing:.12em;
+  }
+  .hero .chips span{
+    border:1px solid var(--line); border-radius:999px;
+    padding:.4em 1em; color:var(--ink-dim);
+  }
+  .scroll-cue{
+    position:absolute; bottom:2.2rem; left:50%; transform:translateX(-50%);
+    font-family:var(--mono); font-size:.75rem; letter-spacing:.2em;
+    color:var(--ink-dim); text-decoration:none; text-transform:uppercase;
+  }
+  .scroll-cue::after{
+    content:"↓"; display:block; text-align:center; margin-top:.4rem;
+    color:var(--amber); animation:bob 1.8s ease-in-out infinite;
+  }
+  @keyframes bob{ 0%,100%{transform:translateY(0)} 50%{transform:translateY(6px)} }
+
+  /* ============ chapters ============ */
+  .chapter-num{
+    font-family:var(--mono); font-size:.78rem; letter-spacing:.3em;
+    color:var(--amber); text-transform:uppercase;
+  }
+  .chapter h2{
+    font-size:clamp(1.9rem, 5vw, 2.6rem); font-weight:400;
+    margin:.5rem 0 2.2rem; letter-spacing:-.01em;
+  }
+  .chapter p{ margin-bottom:1.5rem; color:var(--ink); }
+  .chapter p.dim{ color:var(--ink-dim); }
+
+  blockquote.pull{
+    margin:3rem 0; padding:0 0 0 1.4rem;
+    border-left:3px solid var(--amber);
+    font-size:clamp(1.3rem, 3.5vw, 1.6rem);
+    line-height:1.5; color:var(--ink);
+  }
+
+  hr.rule{
+    border:none; border-top:1px solid var(--line);
+    max-width:44rem; margin:0 auto;
+  }
+
+  /* ============ reveal on scroll ============ */
+  .reveal{ opacity:0; transform:translateY(26px); transition:opacity .8s ease, transform .8s ease; }
+  .reveal.in{ opacity:1; transform:none; }
+
+  /* ============ interactive panels ============ */
+  .bench{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:2.2rem 1.8rem;
+    margin:2.5rem 0;
+    box-shadow:0 18px 50px rgba(0,0,0,.35);
+  }
+  .bench h3{
+    font-family:var(--mono); font-weight:400; font-size:.8rem;
+    letter-spacing:.26em; text-transform:uppercase; color:var(--amber);
+    margin-bottom:.6rem;
+  }
+  .bench .howto{
+    font-family:var(--mono); font-size:.8rem; color:var(--ink-dim);
+    letter-spacing:.04em; margin-bottom:1.6rem; line-height:1.6;
+  }
+  .bench-row{ display:flex; gap:2rem; align-items:center; justify-content:center; flex-wrap:wrap; }
+
+  button{
+    font-family:var(--mono); font-size:.85rem; letter-spacing:.1em;
+    color:var(--ink); background:var(--bg-soft);
+    border:1px solid var(--line); border-radius:10px;
+    padding:.85em 1.6em; cursor:pointer;
+    transition:border-color .2s, background .2s, transform .1s;
+    user-select:none; -webkit-user-select:none;
+  }
+  button:hover{ border-color:var(--amber); }
+  button:active{ transform:scale(.97); }
+  button:disabled{ opacity:.4; cursor:not-allowed; }
+  button:focus-visible{ outline:2px solid var(--amber); outline-offset:3px; }
+  button.hot{ border-color:var(--molten); background:#2a1c10; color:var(--molten); }
+
+  .feedback{
+    margin-top:1.6rem; min-height:3.2em;
+    color:var(--ink-dim);
+    text-align:center; font-size:1.02rem;
+    transition:color .3s;
+  }
+  .feedback.good{ color:var(--amber); }
+  .feedback.bad{ color:#d98f7e; }
+
+  /* --- LCD temp display --- */
+  .lcd{
+    font-family:var(--mono);
+    background:#160d08; border:1px solid #3a2415; border-radius:8px;
+    padding:.5em 1em; font-size:2rem; letter-spacing:.08em;
+    color:#ff6b4a; text-shadow:0 0 12px rgba(255,107,74,.8);
+    min-width:7.5ch; text-align:center;
+    box-shadow:inset 0 0 18px rgba(0,0,0,.7);
+  }
+  .lcd.booting{ animation:flicker 1s steps(2,end) 1; }
+  @keyframes flicker{
+    0%{opacity:0} 15%{opacity:.7} 25%{opacity:.1} 40%{opacity:.9}
+    55%{opacity:.2} 70%{opacity:1} 100%{opacity:1}
+  }
+  .lcd .unit{ font-size:1rem; opacity:.75; }
+
+  /* --- iron --- */
+  .iron-stage{ position:relative; }
+  .tip-glow{
+    position:absolute; width:70px; height:70px; border-radius:50%;
+    right:-18px; top:50%; transform:translateY(-50%);
+    background:radial-gradient(circle, rgba(255,157,60,.85), transparent 65%);
+    opacity:0; pointer-events:none; transition:opacity .25s;
+    filter:blur(2px);
+  }
+
+  /* --- smoke --- */
+  .smoke{ position:absolute; left:50%; top:0; pointer-events:none; opacity:0; }
+  .smoke span{
+    position:absolute; bottom:0; left:0;
+    width:14px; height:14px; border-radius:50%;
+    background:radial-gradient(circle, rgba(220,215,205,.5), transparent 70%);
+    filter:blur(3px);
+  }
+  .smoke.puff{ animation:puff 1.6s ease-out 1; }
+  .smoke.puff span{ animation:rise 1.6s ease-out 1; }
+  .smoke.puff span:nth-child(2){ left:10px; animation-delay:.15s; }
+  .smoke.puff span:nth-child(3){ left:-8px; animation-delay:.3s; }
+  @keyframes rise{
+    0%{ transform:translateY(0) scale(.6); opacity:0; }
+    20%{ opacity:.9; }
+    100%{ transform:translateY(-70px) scale(1.8); opacity:0; }
+  }
+  @keyframes puff{ 0%{opacity:1} 100%{opacity:0} }
+
+  /* --- solder feed blob --- */
+  .feed-slot{
+    height:52px; display:flex; align-items:center; justify-content:center;
+    margin-top:1.2rem;
+  }
+  #feedBlob{
+    width:0; height:0; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #f2f4f6, #9aa1a8 70%, #6f767d);
+    box-shadow:0 2px 8px rgba(0,0,0,.5);
+    transition:width .08s linear, height .08s linear;
+  }
+
+  /* --- joint svg --- */
+  .joint-stage svg{ display:block; margin:0 auto; max-width:100%; height:auto; }
+  .hidden{ display:none; }
+
+  .attempt-line{
+    font-family:var(--mono); font-size:.75rem; letter-spacing:.15em;
+    color:var(--ink-dim); text-align:center; margin-top:1.4rem; text-transform:uppercase;
+  }
+
+  /* ============ coda / about ============ */
+  .coda{ background:var(--bg-soft); border-top:1px solid var(--line); }
+  .coda h2{ font-size:1.6rem; font-weight:400; margin-bottom:1.6rem; }
+  .coda p{ color:var(--ink-dim); margin-bottom:1.2rem; font-size:1.02rem; }
+  .coda ul{ list-style:none; margin:1.4rem 0; }
+  .coda li{
+    padding:.55rem 0 .55rem 1.6rem; position:relative;
+    color:var(--ink-dim); font-size:1.02rem;
+  }
+  .coda li::before{
+    content:"●"; position:absolute; left:.2rem; top:.55rem;
+    color:var(--amber); font-size:.6rem;
+  }
+  .coda li strong{ color:var(--ink); font-weight:400; }
+  .credit{
+    margin-top:2.6rem; padding-top:1.6rem; border-top:1px solid var(--line);
+    font-family:var(--mono); font-size:.75rem; letter-spacing:.12em;
+    color:var(--ink-dim); line-height:2;
+  }
+
+  /* ============ motion preferences ============ */
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+    .reveal{ opacity:1; transform:none; transition:none; }
+    .scroll-cue::after{ animation:none; }
+    .lcd.booting{ animation:none; }
+    .smoke.puff, .smoke.puff span{ animation:none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="progress" aria-hidden="true"></div>
+
+<!-- ================= HERO ================= -->
+<header class="hero">
+  <p class="kicker">Learning Narritive Project Remix</p>
+  <h1>The Loft</h1>
+  <p class="tag">Learning to solder with my friend who trusted me to fail.</p>
+  <a class="scroll-cue" href="#ch1">Scroll to begin</a>
+</header>
+
+<!-- ================= CH 1 : THE WALK ================= -->
+<section class="chapter" id="ch1">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="chapter-num">Chapter 1</span>
+      <h2>The Walk</h2>
+      <p>I walk quickly towards the lunchroom, the heel of my worn-out Converse
+      striking the linoleum first, and I roll the impact down my foot towards the toe
+      box of the shoe. In a way I'm proud of the excessive wear on my Converse,
+      though it's something I am made aware of with every step.</p>
+      <p>As I walk into the lunchroom, I'm hit with the odd aroma of high school cafeteria food. It's a kind of
+       heavy smell that sort of smells like food, but mixed with so many other
+      scents that it's impossible to discern what exactly it is. I get a sun butter
+      and jelly sandwich. Not my first choice, but I don't eat cheese, and every
+      other lunch option consists of mostly that.</p>
+      <p>People are still flooding in through the sole exit and entrance, and I wade
+      through the crowd back out into the hallway, up to my computer science
+      classroom, and rush up the sheet metal staircase to the lofted area.
+      Mr. Berg gave me and Jackson the okay to use the upstairs area as long as we
+      are quiet.</p>
+    </div>
+    <blockquote class="pull reveal">
+      Which is kind of hard to do, since the sheet metal floor sounds like a drum
+      if you drop so much as a paperclip on it.
+    </blockquote>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ================= CH 2 : NO DEMONSTRATION ================= -->
+<section class="chapter" id="ch2">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="chapter-num">Chapter 2</span>
+      <h2>Learning Without Demonstration</h2>
+      <p>Jackson, my friend from computer science class the year before, isn't there yet.
+      I carefully lift the chair out from under the desk, holding it just above the
+      sheet metal floor before gently lowering it in an effort to be as quiet as
+      possible. Just as I sit down, Jackson comes up the stairs with a plastic tub
+      of soldering supplies.</p>
+      <p>He places it on the table in front of me and whispers some instructions on
+      what exactly we would be soldering and how to get started. There is no
+      demonstration. He just hands me everything and says go ahead.</p>
+      <p class="dim">At the time I thought this was strange, like he was skipping
+      the part where the teacher explains the process. Looking back, the lack of explination
+      was the whole point.</p>
+    </div>
+    <blockquote class="reveal">
+      “There was no demonstration, he just hands me everything and says go ahead.”
+    </blockquote>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ================= INTERACTIVE 1 : THE IRON ================= -->
+<section class="chapter" id="iron">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="chapter-num">Workbench Part 1</span>
+      <h2>Heat the Iron</h2>
+      <p>I grab the soldering iron. It's about the size of a marker, maybe a little
+      thicker, and I hold it like a pencil, my index finger and thumb on the green
+      silicone grip. I plug my laptop charger into the USB-C port on the back, and
+      the small display flickers to life. It reads 20C</p>
+      <p>Below is an interactive demo: Hold the heat button to bring the iron up to
+      temperature, then tin the tip while it's hot. Let go of the button and the iron will cool.</p>
+    </div>
+
+    <div class="bench reveal" aria-label="Interactive soldering iron">
+      <h3>Soldering Station</h3>
+      <p class="howto">HOLD the heat button to warm the iron, RELEASE to cool,
+      tin the tip between 290–370 C</p>
+
+      <div class="bench-row">
+        <div class="lcd" id="lcd" aria-live="polite">
+          <span id="tempVal">20</span><span class="unit">°C</span>
+        </div>
+
+        <div class="iron-stage">
+          <svg width="230" height="74" viewBox="0 0 230 74" role="img"
+               aria-label="A soldering iron held like a pencil, with a green grip and a metal tip">
+            <!-- body -->
+            <rect x="8" y="27" width="130" height="20" rx="10" fill="#33383d"/>
+            <rect x="8" y="27" width="130" height="9" rx="4.5" fill="#43494f"/>
+            <!-- green silicone grip -->
+            <rect x="86" y="25" width="42" height="24" rx="9" fill="#3f6b4a"/>
+            <rect x="86" y="25" width="42" height="10" rx="5" fill="#4d8159"/>
+            <!-- collar -->
+            <rect x="138" y="30" width="16" height="14" rx="3" fill="#565c63"/>
+            <!-- tip -->
+            <path id="ironTip" d="M154 31 L206 35.5 Q212 37 206 38.5 L154 43 Z" fill="#7d8288"/>
+            <!-- cord -->
+            <path d="M8 37 Q-14 37 -18 52" stroke="#22262a" stroke-width="5" fill="none" stroke-linecap="round"/>
+          </svg>
+          <div class="tip-glow" id="tipGlow"></div>
+          <div class="smoke" id="smoke"><span></span><span></span><span></span></div>
+        </div>
+      </div>
+
+      <div class="bench-row" style="margin-top:1.8rem">
+        <button id="heatBtn" aria-pressed="false">HOLD to heat</button>
+        <button id="tinBtn">tin the tip</button>
+      </div>
+
+      <p class="feedback" id="ironFeedback" aria-live="polite">
+        The display flickers to life. It reads 20 °C.
+      </p>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ================= INTERACTIVE 2 : THE JOINT ================= -->
+<section class="chapter" id="joint">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="chapter-num">Workbench Part 2</span>
+      <h2>Make the Joint!</h2>
+      <p>I move the iron over to the wire and the pad I'm going to solder it to.
+      I hold the iron on top of both of them for a second, allowing both to come up
+      to temperature. I slowly move the solder coil towards the joint, and as it
+      makes contact it quickly encompasses the pad and wire completely — both have
+      disappeared into a silver glob.</p>
+      <p>Jackson takes a look and tells me it looks alright, but I used a little too
+      much solder. He didn't fix it for me. He just told me what was wrong and
+      waited. On my next attempt, I hold the solder to the joint for a little less
+      time, and the joint comes out nearly perfect.</p>
+      <p class="howto" style="font-family:var(--mono); font-size:.8rem; color:var(--ink-dim)">
+        How to: press and hold to feed solder, release to stop. Remember to
+        tin the iron first, or the solder won't flow.</p>
+    </div>
+
+    <div class="bench reveal" aria-label="Interactive solder joint">
+      <h3>Feed solder to the joint</h3>
+
+      <div class="joint-stage">
+        <svg width="340" height="170" viewBox="0 0 340 170" role="img"
+             aria-label="A wire meeting a pad on a circuit board, with the solder joint between them">
+          <defs>
+            <radialGradient id="silver" cx="38%" cy="30%" r="80%">
+              <stop offset="0%" stop-color="#f4f6f8"/>
+              <stop offset="45%" stop-color="#c9ced4"/>
+              <stop offset="100%" stop-color="#767d85"/>
+            </radialGradient>
+            <linearGradient id="board" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2e2822"/>
+              <stop offset="100%" stop-color="#1d1915"/>
+            </linearGradient>
+          </defs>
+
+          <!-- board -->
+          <rect x="30" y="128" width="280" height="16" rx="3" fill="url(#board)" stroke="#3a332c"/>
+          <!-- pad -->
+          <rect x="140" y="120" width="60" height="9" rx="2" fill="#b9bec4"/>
+          <!-- wire -->
+          <path d="M28 62 L158 112" stroke="#aab0b6" stroke-width="6" stroke-linecap="round"/>
+          <path d="M28 62 L158 112" stroke="#dfe3e7" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+
+          <!-- bare state -->
+          <g id="jBare">
+            <text x="170" y="98" text-anchor="middle" fill="#6f665c"
+                  font-family="Menlo, monospace" font-size="11" letter-spacing="2">AWAITING SOLDER</text>
+          </g>
+
+          <!-- cold / crumbly joint -->
+          <g id="jCold" class="hidden">
+            <path d="M128 120 L136 108 L146 114 L156 104 L166 112 L176 106 L186 120 Z"
+                  fill="#7d8288" stroke="#5c6167" stroke-width="1"/>
+            <text x="170" y="92" text-anchor="middle" fill="#d98f7e"
+                  font-family="Menlo, monospace" font-size="11" letter-spacing="2">COLD · CRUMBLY</text>
+          </g>
+
+          <!-- too much solder -->
+          <g id="jBlob" class="hidden">
+            <circle cx="170" cy="112" r="26" fill="url(#silver)" stroke="#6f767d" stroke-width="1"/>
+            <ellipse cx="170" cy="132" rx="14" ry="6" fill="url(#silver)"/>
+            <ellipse cx="160" cy="102" rx="7" ry="4" fill="#ffffff" opacity=".65"/>
+            <text x="170" y="72" text-anchor="middle" fill="#d98f7e"
+                  font-family="Menlo, monospace" font-size="11" letter-spacing="2">TOO MUCH SOLDER</text>
+          </g>
+
+          <!-- perfect conical joint -->
+          <g id="jPerfect" class="hidden">
+            <path d="M126 120 C 142 120, 150 106, 160 96 C 170 106, 178 120, 214 120 Z"
+                  fill="url(#silver)" stroke="#6f767d" stroke-width="1"/>
+            <ellipse cx="152" cy="108" rx="6" ry="3.4" fill="#ffffff" opacity=".8"/>
+            <text x="170" y="72" text-anchor="middle" fill="#e8a33d"
+                  font-family="Menlo, monospace" font-size="11" letter-spacing="2">NEARLY PERFECT</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="feed-slot" aria-hidden="true"><div id="feedBlob"></div></div>
+
+      <div class="bench-row" style="margin-top:.6rem">
+        <button id="feedBtn">HOLD to feed solder</button>
+        <button id="wickBtn">Wick it off, try again</button>
+      </div>
+
+      <p class="feedback" id="jointFeedback" aria-live="polite">
+        Heat the iron first. Then hold this button and watch the blob grow.
+      </p>
+      <p class="attempt-line" id="attemptLine">Attempts: 0</p>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ================= CH 3 : WHY IT WORKED ================= -->
+<section class="chapter" id="ch3">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="chapter-num">Chapter 3</span>
+      <h2>Why It Worked</h2>
+      <p>That afternoon didn't look like any learning I was used to. There were no
+      grades or upcoming tests to worry about, just a plastic tub of soldering
+      supplies and a lunch period spent whispering with a friend so we didn't
+      disturb the class taking place below us.</p>
+      <p>I've thought a lot about why it worked so well for me, and I don't think it
+      was just that Jackson was my friend, or that nothing was graded, though both
+      helped. I think it was that he trusted me to fail first.</p>
+      <p>In a normal classroom, the teacher gives you a demonstration before you
+      ever try, so any attempt is really just a copy of theirs. In the loft, my
+      first attempt was completely my own and because it was mine, the correction
+      really meant something to me. Jackson telling me I used too much solder only
+      mattered because it was a problem that I would have to navigate on my own.</p>
+    </div>
+    <blockquote class="pull reveal">
+      He trusted me to fail first.
+    </blockquote>
+    <div class="reveal">
+      <p class="dim">You just just had a very similar experience yourself! You tried, made mistakes
+      and learned from feedback. Nothing was
+      graded. The correction truly mattered because you got to fix it yourself.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ================= CH 4 : SINCE THAT AFTERNOON ================= -->
+<section class="chapter" id="ch4">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="chapter-num">Chapter 4</span>
+      <h2>Since That Afternoon</h2>
+      <p>That experience changed the way that i view the learning process. I used to think it was
+      something that was supposed to be quiet and solitary, something done at a
+      desk. That afternoon it was rushed and shared, presented in a completely new
+      medium to me.</p>
+      <p>Since that afternoon I have only developed my soldering skills further,
+      all thanks to Jackson's trust in me to adapt and learn on my own. I try to
+      replicate that same approach in other places, like group projects, where I
+      let myself guess before Googling, or problems where I sit a little longer
+      before asking for help.</p>
+      <p class="dim">I'm not able to replicate it everywhere though, in classes
+      where things are more fast-paced and higher stakes. But when I feel that I
+      truly come to understand something on my own, I think back to my time in the
+      loft, where I learned how to figure out things on my own.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CODA ================= -->
+<footer class="coda">
+  <div class="wrap" style="padding-top:4.5rem; padding-bottom:4.5rem">
+    <div class="reveal">
+      <h2>About this remix</h2>
+      <p>This website is a remix of my learning narrative project “The Loft.” My original
+          essay argues that real learning starts when someone lets you try and fail before
+          telling you how. I felt that the best way to convey this was going to be though
+          some interactive medium, and unfortunately I can’t actually teach every person
+          reading this how to solder. So I figured that creating an interactive website
+          would offer a similar experience in which the reader could learn from their own
+          mistakes.</p>
+      <p>Rhetorical moves used in the translation:</p>
+      <ul>
+        <li><strong>Structure as argument</strong> — As you scroll throught the essay
+            you get to relive my learning experience on your own.</li>
+        <li><strong>Interactive elements</strong> — The reader is able to learn the
+            soldering process through trial and error, just like I was.</li>
+        <li><strong>Sensory detail in interactive elements</strong> — I preserved the
+            sensory details from my essay in the the website.  The wisps of smoke are
+            recreated when you tin the soldering iron, the loud sheetmetal floor is
+            mentioned as well as the hiss of the iron.</li>
+      </ul>
+      <p class="credit">
+        Remix of Learning Narritive Project "The Loft" by Andy Lawrence
+        WRA 101<br>
+        Professor McKinnon<br>
+      </p>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- solder-trail progress bar ---------- */
+  var bar = document.getElementById("progress");
+  function onScroll(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    var p = max > 0 ? h.scrollTop / max : 0;
+    bar.style.transform = "scaleX(" + p + ")";
+  }
+  window.addEventListener("scroll", onScroll, {passive:true});
+  onScroll();
+
+  /* ---------- reveal on scroll ---------- */
+  var revealEls = document.querySelectorAll(".reveal");
+  if (reducedMotion || !("IntersectionObserver" in window)) {
+    revealEls.forEach(function(el){ el.classList.add("in"); });
+  } else {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+      });
+    }, {threshold: 0.12});
+    revealEls.forEach(function(el){ io.observe(el); });
+  }
+
+  /* ---------- temperature simulation ---------- */
+  var AMBIENT = 20, MAX_TEMP = 380, HEAT_RATE = 165, COOL_RATE = 30;
+  var temp = AMBIENT, heating = false, powered = false, tinned = false;
+  var lcd = document.getElementById("lcd");
+  var tempVal = document.getElementById("tempVal");
+  var tip = document.getElementById("ironTip");
+  var glow = document.getElementById("tipGlow");
+  var ironFb = document.getElementById("ironFeedback");
+  var heatBtn = document.getElementById("heatBtn");
+  var tinBtn = document.getElementById("tinBtn");
+  var smoke = document.getElementById("smoke");
+
+  // the small display flickers to life when you first reach the bench
+  var bench1 = document.getElementById("iron");
+  var bootObserver = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if (e.isIntersecting && !powered) {
+        powered = true;
+        lcd.classList.add("booting");
+        setTimeout(function(){ lcd.classList.remove("booting"); }, 1100);
+        bootObserver.disconnect();
+      }
+    });
+  }, {threshold: 0.4});
+  bootObserver.observe(bench1);
+
+  function tipColor(t){
+    // gray -> deep orange -> bright molten
+    if (t < 150) return "#7d8288";
+    if (t < 280) return "#a3653a";
+    if (t < 340) return "#e07b2e";
+    return "#ffb45e";
+  }
+
+  var lastTs = null;
+  function tick(ts){
+    if (lastTs === null) lastTs = ts;
+    var dt = Math.min((ts - lastTs) / 1000, 0.1);
+    lastTs = ts;
+
+    if (powered) {
+      if (heating) temp = Math.min(temp + HEAT_RATE * dt, MAX_TEMP);
+      else         temp = Math.max(temp - COOL_RATE * dt, AMBIENT);
+
+      tempVal.textContent = Math.round(temp);
+      var heatFrac = (temp - AMBIENT) / (MAX_TEMP - AMBIENT);
+      tip.setAttribute("fill", tipColor(temp));
+      glow.style.opacity = String(Math.max(0, heatFrac - 0.25) * 1.3);
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  /* hold-to-heat button (pointer + keyboard) */
+  function startHeat(){ heating = true; heatBtn.classList.add("hot"); heatBtn.setAttribute("aria-pressed","true"); }
+  function stopHeat(){ heating = false; heatBtn.classList.remove("hot"); heatBtn.setAttribute("aria-pressed","false"); }
+
+  heatBtn.addEventListener("pointerdown", function(e){ e.preventDefault(); startHeat(); });
+  ["pointerup","pointercancel","pointerleave"].forEach(function(ev){
+    heatBtn.addEventListener(ev, stopHeat);
+  });
+  heatBtn.addEventListener("keydown", function(e){
+    if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); startHeat(); }
+  });
+  heatBtn.addEventListener("keyup", function(e){
+    if (e.key === " " || e.key === "Enter") stopHeat();
+  });
+  heatBtn.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+
+  /* tin the tip */
+  tinBtn.addEventListener("click", function(){
+    if (!powered) return;
+    if (temp < 290) {
+      ironFb.className = "feedback bad";
+      ironFb.textContent = "The iron is too cold! The solder barely melts, it sits there in a dull dead ball. Hold the heat a little longer.";
+      return;
+    }
+    if (temp > 370) {
+      ironFb.className = "feedback bad";
+      ironFb.textContent = "Too hot! the flux burns off instantly and the tip goes dull. Let it cool a bit.";
+      return;
+    }
+    tinned = true;
+    ironFb.className = "feedback good";
+    ironFb.textContent = "Perfectr! Theres a quiet hiss, and a small wisp of smoke. The shiny, mercury-looking metal flows around the tip.";
+    if (!reducedMotion) {
+      smoke.classList.remove("puff");
+      void smoke.offsetWidth; /* restart animation */
+      smoke.classList.add("puff");
+    }
+  });
+
+  /* ---------- the joint ---------- */
+  var feedBtn = document.getElementById("feedBtn");
+  var wickBtn = document.getElementById("wickBtn");
+  var jointFb = document.getElementById("jointFeedback");
+  var attemptLine = document.getElementById("attemptLine");
+  var feedBlob = document.getElementById("feedBlob");
+  var states = {
+    bare:    document.getElementById("jBare"),
+    cold:    document.getElementById("jCold"),
+    blob:    document.getElementById("jBlob"),
+    perfect: document.getElementById("jPerfect")
+  };
+  var attempts = 0, feeding = false, feedStart = 0, feedTimer = null;
+
+  function showState(name){
+    Object.keys(states).forEach(function(k){
+      states[k].classList.toggle("hidden", k !== name);
+    });
+  }
+
+  function updateBlob(){
+    if (!feeding) return;
+    var ms = performance.now() - feedStart;
+    var size = Math.min(ms / 16, 46); // grows ~46px over ~0.75s of "perfect" hold
+    feedBlob.style.width = size + "px";
+    feedBlob.style.height = size + "px";
+  }
+  function startFeedLoop(){
+    cancelAnimationFrame(feedTimer);
+    (function loop(){
+      updateBlob();
+      if (feeding) feedTimer = requestAnimationFrame(loop);
+    })();
+  }
+
+  function startFeed(){
+    if (!tinned) {
+      jointFb.className = "feedback bad";
+      jointFb.textContent = "Heat and tin the iron first — cold solder won't flow. Scroll up to Workbench Part 1.";
+      return;
+    }
+    feeding = true;
+    feedStart = performance.now();
+    feedBtn.classList.add("hot");
+    startFeedLoop();
+  }
+
+  function endFeed(){
+    if (!feeding) return;
+    feeding = false;
+    feedBtn.classList.remove("hot");
+    var ms = performance.now() - feedStart;
+    feedBlob.style.width = "0px";
+    feedBlob.style.height = "0px";
+    attempts += 1;
+    attemptLine.textContent = "Attempts: " + attempts;
+
+    if (ms < 550) {
+      showState("cold");
+      jointFb.className = "feedback bad";
+      jointFb.textContent = "Too little heat on the joint — the solder balls up and barely sticks. A cold, crumbly joint. Hold it a little longer.";
+    } else if (ms <= 1300) {
+      showState("perfect");
+      jointFb.className = "feedback good";
+      jointFb.textContent = "The solder wraps around the joint and leaves a small trail of smoke in the air. Nearly perfect — a conical shape with a smooth, shiny surface.";
+    } else {
+      showState("blob");
+      jointFb.className = "feedback bad";
+      jointFb.textContent = "“Looks alright,” Jackson would say, “but you used a little too much solder.” He didn't fix it for you. He just told you what was wrong, and waited.";
+    }
+  }
+
+  feedBtn.addEventListener("pointerdown", function(e){ e.preventDefault(); startFeed(); });
+  ["pointerup","pointercancel","pointerleave"].forEach(function(ev){
+    feedBtn.addEventListener(ev, endFeed);
+  });
+  feedBtn.addEventListener("keydown", function(e){
+    if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); startFeed(); }
+  });
+  feedBtn.addEventListener("keyup", function(e){
+    if (e.key === " " || e.key === "Enter") endFeed();
+  });
+  feedBtn.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+
+  wickBtn.addEventListener("click", function(){
+    feeding = false;
+    feedBtn.classList.remove("hot");
+    feedBlob.style.width = "0px";
+    feedBlob.style.height = "0px";
+    showState("bare");
+    jointFb.className = "feedback";
+    jointFb.textContent = "Wicked clean!";
+  });
+})();
+</script>
+</body>
+</html>
