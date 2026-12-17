@@ -677,7 +677,7 @@
     }
     tinned = true;
     ironFb.className = "feedback good";
-    ironFb.textContent = "Perfectr! Theres a quiet hiss, and a small wisp of smoke. The shiny, mercury-looking metal flows around the tip.";
+    ironFb.textContent = "Perfect! Theres a quiet hiss, and a small wisp of smoke. The shiny, mercury-looking metal flows around the tip.";
     if (!reducedMotion) {
       smoke.classList.remove("puff");
       void smoke.offsetWidth; /* restart animation */
@@ -723,7 +723,7 @@
   function startFeed(){
     if (!tinned) {
       jointFb.className = "feedback bad";
-      jointFb.textContent = "Heat and tin the iron first — cold solder won't flow. Scroll up to Workbench Part 1.";
+      jointFb.textContent = "Heat and tin the iron first! Scroll up to Workbench Part 1.";
       return;
     }
     feeding = true;
@@ -745,7 +745,7 @@
     if (ms < 550) {
       showState("cold");
       jointFb.className = "feedback bad";
-      jointFb.textContent = "Too little heat on the joint — the solder balls up and barely sticks. A cold, crumbly joint. Hold it a little longer.";
+      jointFb.textContent = "Too little heat on the joint, the solder balls up and barely sticks. A cold, crumbly joint. Hold it a little longer.";
     } else if (ms <= 1300) {
       showState("perfect");
       jointFb.className = "feedback good";
